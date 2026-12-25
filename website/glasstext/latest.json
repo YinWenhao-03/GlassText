@@ -1,0 +1,27 @@
+{
+  "tag_name": "v0.6.10",
+  "html_url": "https://github.com/YinWenhao-03/GlassText/releases/tag/v0.6.10",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-25T09:43:01Z",
+  "assets": [
+    {
+      "name": "GlassText-macOS.zip",
+      "state": "uploaded",
+      "size": 2059102,
+      "browser_download_url": "https://github.com/YinWenhao-03/GlassText/releases/download/v0.6.10/GlassText-macOS.zip"
+    },
+    {
+      "name": "GlassText-Windows-0.6.10-x64.zip",
+      "state": "uploaded",
+      "size": 161694935,
+      "browser_download_url": "https://github.com/YinWenhao-03/GlassText/releases/download/v0.6.10/GlassText-Windows-0.6.10-x64.zip"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "state": "uploaded",
+      "size": 185,
+      "browser_download_url": "https://github.com/YinWenhao-03/GlassText/releases/download/v0.6.10/SHA256SUMS.txt"
+    }
+  ]
+}
