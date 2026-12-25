@@ -9,15 +9,15 @@ test('v0.6.8 owned toolbar starts and pauses prompting while respecting document
   setFocusable(value){this.focusable=value;}setAlwaysOnTop(){}setIgnoreMouseEvents(value){this.passthrough=value;}
   showInactive(){this.visible=true;}hide(){this.visible=false;}moveTop(){}show(){this.activated=true;}focus(){this.focused=true;}
  }
- const app=new EventEmitter();app.requestSingleInstanceLock=()=>true;app.whenReady=()=>Promise.resolve();app.getPath=()=>'/unused';
+ const app=new EventEmitter();app.requestSingleInstanceLock=()=>true;app.whenReady=()=>Promise.resolve();app.getPath=()=>'/unused';app.setAppUserModelId=()=>{};
  const electron={app,BrowserWindow:Window,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},
   screen:{getPrimaryDisplay:()=>({workArea:area}),getAllDisplays:()=>[{id:1,workArea:area,size:area}],getDisplayMatching:()=>({id:1,workArea:area}),on(){}},
   Tray:class extends EventEmitter{setToolTip(){}setContextMenu(){}},Menu:{buildFromTemplate:()=>({}),setApplicationMenu(){}},
-  nativeImage:{createFromPath:()=>({resize:()=>({})})},globalShortcut:{register:()=>true},dialog:{},shell:{}};
+  nativeImage:{createFromPath:()=>({resize:()=>({})})},globalShortcut:{register:()=>true},dialog:{},shell:{},net:{fetch:()=>{throw Error('Unexpected network request in toolbar test');}}};
  const storage=require('../storage.cjs');
  const moduleValue={exports:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../main.cjs'),'utf8'),{
   require:name=>name==='electron'?electron:name==='./storage.cjs'?{...storage,createStore:()=>({read:async()=>null,write:async()=>{}})}:name.startsWith('./')?require('../'+name.slice(2)):require(name),
-  __dirname:path.resolve(__dirname,'..'),module:moduleValue,setTimeout:()=>0,clearTimeout(){},setInterval:()=>({unref(){}}),clearInterval(){},console,Buffer,AbortController
+  __dirname:path.resolve(__dirname,'..'),module:moduleValue,setTimeout:()=>0,clearTimeout(){},setInterval:()=>({unref(){}}),clearInterval(){},console,Buffer,AbortController,process:{platform:'win32',env:{GLASSTEXT_DISABLE_UPDATE_CHECKS:'1'}}
  });
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(created.length,3);const [control,overlay,toolbar]=created;

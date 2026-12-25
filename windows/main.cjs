@@ -1,7 +1,13 @@
-const {app,BrowserWindow,ipcMain,dialog,globalShortcut,Menu,Tray,nativeImage,screen,shell} = require('electron');
+const {app,BrowserWindow,ipcMain,dialog,globalShortcut,Menu,Tray,nativeImage,screen,shell,net,Notification} = require('electron');
 const fs=require('node:fs/promises'),path=require('node:path');
 const mammoth=require('mammoth'); const {defaults,reduce}=require('./model.cjs');
 const {clampBounds,createStore}=require('./storage.cjs');const {convertWord}=require('./convert.cjs');
+const {createUpdateChecker,fetchLatest}=require('./updates.cjs');let updateChecker;
+const updateNotifications=new Set();
+function notifyUpdate(release){
+ if(!Notification.isSupported())return false;
+ return new Promise(resolve=>{let settled=false;const finish=result=>{if(!settled){settled=true;clearTimeout(timeout);resolve(result);}};const notification=new Notification({title:`GlassText ${release.version} 可更新`,body:'发现新版本，点击查看下载与更新说明。',silent:true});updateNotifications.add(notification);const timeout=setTimeout(()=>finish(false),5000);timeout.unref?.();notification.once('show',()=>finish(true));notification.once('failed',()=>{updateNotifications.delete(notification);finish(false);});notification.once('close',()=>updateNotifications.delete(notification));notification.once('click',()=>shell.openExternal(release.releaseURL));try{notification.show();}catch{updateNotifications.delete(notification);finish(false);}});
+}
 const snapshots=new Set();
 const primaryInstance=app.requestSingleInstanceLock();
 if(!primaryInstance)app.quit();
@@ -50,7 +56,7 @@ function updateSlideshowWatch(){
   },750).unref();
  }else{clearInterval(slideshowTimer);slideshowTimer=null;}
 }
-app.on('before-quit',()=>clearInterval(slideshowTimer));
+app.on('before-quit',()=>{clearInterval(slideshowTimer);updateChecker?.stop();});
 function apply(){for(const win of snapshots)applyReaderWindow(win);applyReaderWindow(overlay);updateUnlock();updateSlideshowWatch();send();}
 function recover(){for(const win of snapshots)win.setBounds(clampBounds(win.getBounds(),screen.getAllDisplays().map(d=>d.workArea)));overlay.setBounds(clampBounds(overlay.getBounds(),screen.getAllDisplays().map(d=>d.workArea)));state=reduce(state,'recover');apply();control.show();control.focus();}
 function secure(win){win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());win.webContents.session.setPermissionRequestHandler((_w,_p,cb)=>cb(false));}
@@ -76,6 +82,7 @@ let pending;
 function commit(next){pending=null;doc=next;state.page=0;state.pages=1;state.prompting=false;state.promptOffset=0;state.pan=[0,0];state.visible=true;apply();deliver();saveDocument();saveSession();control.webContents.send('notice',doc.name);}
 app.on('second-instance',()=>{if(overlay&&control&&!overlay.isDestroyed()&&!control.isDestroyed())recover();});
 if(primaryInstance)app.whenReady().then(async()=>{
+ if(process.platform==='win32')app.setAppUserModelId('com.yinwenhao.glasstext.windows');
  store=createStore(app.getPath('userData'));savedSession=await store.read('session');
  const saved=savedSession?.state||await store.read('settings');
  if(saved){for(const k of ['zoom','font','color','outline','topmost','lockPaging','lockZoom','removeWhite','preserveLayout','promptMode','speed','whiteStrength','opacity','backdrop','spacing','weight','alignment'])state=reduce(state,k,saved[k]);state.page=Math.max(0,Math.trunc(saved.page)||0);state.pages=Math.max(1,state.page+1);state.promptOffset=Math.max(0,Number(saved.promptOffset)||0);state.pan=Array.isArray(saved.pan)?saved.pan:[0,0];state.shortcut=saved.shortcut;}
@@ -102,6 +109,8 @@ if(primaryInstance)app.whenReady().then(async()=>{
  function displayList(){state.displays=screen.getAllDisplays().map((d,i)=>({id:d.id,label:d.label||`屏幕 ${i+1} (${d.size.width} × ${d.size.height})`}));state.bounds=overlay.getBounds();state.displayId=screen.getDisplayMatching(state.bounds).id;updateUnlock();send();}
  screen.on('display-added',displayList);screen.on('display-removed',displayList);screen.on('display-metrics-changed',displayList);overlay.on('move',displayList);overlay.on('resize',displayList);overlay.on('hide',()=>unlock.hide());displayList();
  Menu.setApplicationMenu(null);
+ updateChecker=createUpdateChecker({currentVersion:app.isPackaged?app.getVersion():require('./package.json').version,platform:process.platform,store,fetchRelease:signal=>fetchLatest(net.fetch.bind(net),signal),notify:notifyUpdate,onChange:updates=>{state.updates=updates;send();}});
+ await updateChecker.load();if(process.env.GLASSTEXT_DISABLE_UPDATE_CHECKS!=='1')updateChecker.start();
 });
 ipcMain.handle('capture',async event=>{if(!allowed(event,'control'))return;return(await control.webContents.capturePage()).toDataURL();});
 ipcMain.handle('ready',event=>{if(allowed(event,'overlay'))return{state:readerState(),doc};if(allowed(event,'control'))return{state:readerState(),doc:controlDocument()};if(allowed(event,'unlock'))return{state:readerState()};});
@@ -129,7 +138,10 @@ ipcMain.handle('action',async(event,command,value)=>{
  }
  if(command==='recover'){recover();return;}
  if(command==='showSettings'||command==='showContent'){control.show();control.focus();control.webContents.send('select-tab',command==='showContent'?'content':value==='settings'?'settings':'appearance');return;}
- if(command==='updates'){shell.openExternal('https://github.com/YinWenhao-03/GlassText/releases');return;}
+ if(command==='updates'){await updateChecker?.check({manual:true});return;}
+ if(command==='updatePreferences'){try{await updateChecker?.preferences(value);}catch{control.webContents.send('notice','更新设置保存失败，请检查磁盘空间。');}return;}
+ if(command==='downloadUpdate'){const latest=updateChecker?.view().latest;if(latest)await shell.openExternal(latest.downloadURL);return;}
+ if(command==='releasePage'){await shell.openExternal('https://github.com/YinWenhao-03/GlassText/releases');return;}
  if(command==='shortcut'&&typeof value==='string'){
   if(!/^(?:(?:Control|Alt|Shift|Super)\+){1,3}[A-Z0-9]$/i.test(value)){control.webContents.send('notice','格式示例：Control+Alt+G，至少包含一个修饰键。');return;}
   if(value===(state.shortcut||'Control+Alt+G')&&state.hotkeyAvailable)return;

@@ -6,6 +6,10 @@ function paint(s){state=s;if(s.displays){const select=$('display'),prior=select.
 for(const [id,delta] of [['panLeft',[-80,0]],['panRight',[80,0]],['panUp',[0,-80]],['panDown',[0,80]]])$(id).onclick=()=>window.glass.action('pan',delta);
 const action=(key,value)=>window.glass.action(key,value);
 document.addEventListener('keydown',event=>{if(!event.repeat&&event.ctrlKey&&event.shiftKey&&!event.altKey&&!event.metaKey&&event.key.toLowerCase()==='p'){event.preventDefault();action('togglePrompt');}});
+for(const id of ['bannerDownload','updateDownload'])$(id).onclick=()=>action('downloadUpdate');
+$('releasePage').onclick=()=>action('releasePage');
+for(const [id,key] of [['autoCheckUpdates','autoCheck'],['notifyUpdates','notifications']])$(id).onchange=()=>action('updatePreferences',{[key]:$(id).checked});
+function paintUpdates(s){const u=s.updates;if(!u)return;$('currentVersion').textContent='当前版本：'+u.currentVersion;$('autoCheckUpdates').checked=u.autoCheck;$('notifyUpdates').checked=u.notifications;$('updates').disabled=u.status==='checking';$('updates').textContent=u.status==='checking'?'正在检查…':'立即检查更新';$('updateBanner').hidden=!u.latest;$('updateDownload').hidden=!u.latest;if(u.latest)$('updateBannerText').textContent='发现 GlassText '+u.latest.version+'，可以更新。';const messages={idle:'尚未检查更新',checking:'正在检查新版本…',available:'发现新版本 '+(u.latest?.version||''),current:'当前已是最新版本',error:'暂时无法检查更新，请检查网络后重试。'};$('updateStatus').textContent=(messages[u.status]||messages.idle)+(u.lastCheckedAt?' · 上次成功检查：'+new Date(u.lastCheckedAt).toLocaleString():'');}
 $('whiteText').onclick=()=>action('color','#ffffff');$('blackText').onclick=()=>action('color','#000000');
 $('example').onclick=()=>{const sample='把资料放在手边\n\n拖动这段文字，找到舒服的位置。\n\n点击“锁定展示”，就能继续操作下面的应用。\n\n想调整时，点击“解锁 · 返回调整”。';$('editor').value=sample;window.glass.text(sample);};
 $('resetPosition').onclick=()=>action('resetPosition');
@@ -27,7 +31,7 @@ $('shortcut').onkeydown=e=>{if(['Control','Alt','Shift','Meta','Tab'].includes(e
 for(const key of ['spacing','opacity','backdrop','whiteStrength'])$(key).oninput=()=>action(key,Number($(key).value));for(const key of ['weight','alignment'])$(key).onchange=()=>action(key,$(key).value);
 $('speed').oninput=()=>action('speed',Number($('speed').value));$('prompting').onclick=()=>action('prompting',!state.prompting);$('promptReset').onclick=()=>action('promptReset');$('recover').onclick=()=>action('recover');$('updates').onclick=()=>action('updates');$('forget').onclick=()=>{if(confirm('清除本机保存的阅读内容和位置？'))action('forget');};$('saveShortcut').onclick=()=>action('shortcut',$('shortcut').value);
 window.glass.listen('prompt-status',text=>$('promptStatus').textContent=text);
-window.glass.listen('state',s=>{paint(s);paintDetails(s);});window.glass.listen('notice',text=>$('notice').textContent=text);
+window.glass.listen('state',s=>{paint(s);paintDetails(s);paintUpdates(s);});window.glass.listen('notice',text=>$('notice').textContent=text);
 function showDocument(doc){currentDoc=doc;$('notice').textContent=doc.name;if(doc.kind==='text')$('editor').value=doc.text;paint(state);paintDetails(state);$('font').disabled=doc.kind==='pdf'||(state.locked&&state.lockZoom);}
 window.glass.listen('document',showDocument);
 document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])window.glass.drop(e.dataTransfer.files[0]);});
@@ -43,4 +47,4 @@ async function guide(){
  $('helpTitle').textContent=`${step+1}/4 · ${title}`;$('helpText').textContent=explanation;$('helpPrev').disabled=step===0;$('helpNext').textContent=step===3?'完成':'下一步';$('help').showModal();
 }
 $('guide').onclick=()=>{step=0;guide();};$('helpPrev').onclick=()=>{step--;guide();};$('helpNext').onclick=()=>{if(step===3)$('help').close();else{step++;guide();}};$('helpClose').onclick=()=>$('help').close();
-{const initial=await window.glass.ready();paint(initial.state);$('shortcut').value=initial.state.shortcut||'Control+Alt+G';showDocument(initial.doc);}
+{const initial=await window.glass.ready();paint(initial.state);paintUpdates(initial.state);$('shortcut').value=initial.state.shortcut||'Control+Alt+G';showDocument(initial.doc);}

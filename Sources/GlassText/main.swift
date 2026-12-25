@@ -187,6 +187,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var restoredPage: Int?
     var extras: [NSWindow] = []
     var committedLabel = "输入文字，或打开文件开始预览"
+    var updateService: GlassUpdateService?
+    var autoUpdateBox: NSButton!
+    var updateNotifyBox: NSButton!
+    var updateStatusLabel: NSTextField!
+    var updateCheckButton: NSButton!
+    var updateDownloadButton: NSButton!
 
     func registerRecoveryKey() {
         if let old = hotkey { UnregisterEventHotKey(old); hotkey = nil }
@@ -205,6 +211,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hotkeyLabel.stringValue = result == noErr ? "全局恢复：⌃⌥⌘" + (keyPicker.titleOfSelectedItem ?? "G") + " · 解锁并显示控制面板" : "恢复快捷键被占用，请使用菜单栏“透 Aa”恢复"
     }
     func applicationWillTerminate(_ notification: Notification) {
+        updateService?.stop()
         saveState(); job?.cancel(); timer?.invalidate()
         if let key = hotkey { UnregisterEventHotKey(key) }
         if let handler = hotkeyHandler { RemoveEventHandler(handler) }
@@ -254,7 +261,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         content.onPan = { [weak self] x,y in self?.panBy(x,y) }
         pdfCache.totalCostLimit = 64 * 1024 * 1024; pdfCache.countLimit = 8
         if !testing { restoreState() }; stateReady = true
-        refreshScreens(); registerRecoveryKey()
+        refreshScreens(); registerRecoveryKey(); startUpdateChecks()
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         NSApp.activate(ignoringOtherApps: true)
         if CommandLine.arguments.contains("--self-test") { selfTest(); NSApp.terminate(nil) }
@@ -264,6 +271,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func windowDidResize(_ notification: Notification) { updateUnlockButton() }
     func windowDidEndLiveResize(_ notification: Notification) { updateUnlockButton(); reflow() }
     func selfTest() {
+        updateChecks()
         editor.string = String(repeating: "透明文字 pagination test 中文测试。\n", count: 100)
         applyText()
         precondition(textPages.count > 1)

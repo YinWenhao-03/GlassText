@@ -2,7 +2,7 @@
   <img src="Assets/AppIcon-Glass.png" width="112" alt="GlassText 图标">
   <h1>GlassText · 透明文字</h1>
   <p>把资料放在手边，让文字浮在正在使用的应用上方。</p>
-  <p><a href="https://github.com/YinWenhao-03/GlassText/releases">下载预览版</a> · <a href="docs/USER_GUIDE.md">使用指南</a> · <a href="TESTING.md">验证范围</a></p>
+  <p><a href="https://yinwenhao.top/glasstext/">下载 GlassText</a> · <a href="docs/USER_GUIDE.md">使用指南</a> · <a href="TESTING.md">验证范围</a></p>
 </div>
 
 GlassText 是一款桌面悬浮阅读工具。你可以打开文字、PDF 或 Word，把内容放在合适的位置，锁定后继续操作下面的应用。适合边操作边看资料、对照笔记和演讲提词。
@@ -32,7 +32,7 @@ GlassText 是一款桌面悬浮阅读工具。你可以打开文字、PDF 或 Wo
 
 ## Mac / Windows 功能范围
 
-| 功能 | macOS | Windows v0.6.9 预览版 |
+| 功能 | macOS | Windows v0.6.10 预览版 |
 |---|---|---|
 | 文字 / TXT / Markdown | 支持 | 支持 UTF-8 文本 |
 | PDF | 去白开关、强度、缩放、平移 | 去白开关与强度、缩放、平移 |
@@ -50,7 +50,7 @@ GlassText 是一款桌面悬浮阅读工具。你可以打开文字、PDF 或 Wo
 从 [Releases](https://github.com/YinWenhao-03/GlassText/releases) 选择对应附件。
 
 - **Mac**：下载 `GlassText-macOS.zip`，解压后将 `GlassText.app` 拖入“应用程序”。macOS 13+，包含 Apple Silicon 和 Intel 两种架构。更新前退出旧版本。
-- **Windows**：在旧版面板点“退出”，下载 `GlassText-Windows-0.6.9-x64.zip` 并完整解压，运行新文件夹里的 `GlassText.exe`。适用于 Windows 10/11 x64。
+- **Windows**：在旧版面板点“退出”，下载 `GlassText-Windows-0.6.10-x64.zip` 并完整解压，运行新文件夹里的 `GlassText.exe`。适用于 Windows 10/11 x64。
 - 下载页同时提供 SHA-256 校验文件。
 
 应用尚未取得 Apple 公证或 Windows 代码签名。Mac 首次打开可能需要在系统“隐私与安全性”允许打开；Windows 可能出现未识别应用提示。
@@ -90,7 +90,7 @@ npm run build
 - Word 保留版式模式依赖 LibreOffice；Mac 使用 `/Applications/LibreOffice.app`，Windows 检测 Program Files 中的标准安装路径，复杂公式、字体和排版仍可能与 Word 不同。
 - 置顶适用于普通应用窗口；系统安全界面和部分全屏应用会优先显示。全局快捷键可能被其他应用占用，菜单栏 / 托盘保留恢复入口。
 - Mac 本地设置会保存输入文字、最近文件路径、样式和阅读进度；Windows 在 userData 目录保存阅读内容副本、页码、提词位置、PDF 平移和设置，均为未加密的本机数据，可从设置清除阅读记录。两端都不上传文档。图文引导的当前内容截图仅保留在内存。
-- 点击“查看更新”进入 GitHub 发布页，下载新版后替换安装。
+- 启动后及每天自动检测更新，设置中可关闭检测与通知，也可手动检查；发现新版后显示下载入口，详见 [更新检测说明](docs/UPDATES.md)。
 - 固定画面保留当前页面，最多可创建八个副本。
 
 ## 项目结构

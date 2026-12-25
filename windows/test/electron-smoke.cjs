@@ -6,6 +6,7 @@ const {_electron}=require('playwright-core');
  const data=await fs.mkdtemp(path.join(os.tmpdir(),'glasstext-validation-'));
  const wrapper=path.join(data,'main.cjs');
  await fs.writeFile(wrapper,`const {app,Tray,BrowserWindow}=require('electron');app.setPath('userData',${JSON.stringify(data)});globalThis.trays=[];const original=Tray.prototype.setContextMenu;Tray.prototype.setContextMenu=function(menu){globalThis.trays.push({tray:this,menu});return original.call(this,menu);};globalThis.ignored=new Map();const ignore=BrowserWindow.prototype.setIgnoreMouseEvents;BrowserWindow.prototype.setIgnoreMouseEvents=function(value,...args){globalThis.ignored.set(this.id,value);return ignore.call(this,value,...args);};globalThis.glassTest=require(${JSON.stringify(path.join(root,'main.cjs'))});`);
+ await fs.writeFile(wrapper,"process.env.GLASSTEXT_DISABLE_UPDATE_CHECKS='1';"+await fs.readFile(wrapper,'utf8'));
  let app;const errors=[],passed=[];const pass=name=>{passed.push(name);console.log('PASS:',name);};
  const launch=async()=>{
   app=await _electron.launch({executablePath:require('electron'),args:[wrapper],timeout:60000});

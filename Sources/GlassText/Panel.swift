@@ -103,9 +103,17 @@ extension App {
         hotkeyLabel = note("")
         lockPaging = NSButton(checkboxWithTitle: "锁定展示时，禁止翻页与提词",target: self,action: #selector(lockOptionsChanged))
         lockZoom = NSButton(checkboxWithTitle: "锁定展示时，禁止放大缩小",target: self,action: #selector(lockOptionsChanged))
-        let stack = column([lockPaging,lockZoom,note("未勾选时，锁定后仍可从控制面板翻页和缩放。展示窗口始终保持鼠标穿透。"),labeled("Word 导入",modePicker),labeled("显示器",screenPicker),row([NSTextField(labelWithString: "全局恢复 ⌃⌥⌘"),keyPicker]),hotkeyLabel,row([button("重置窗口",#selector(resetPosition)),button("新建页副本",#selector(newSnapshot)),button("关闭副本",#selector(closeSnapshots))]),button("查看更新",#selector(checkUpdates))])
-        stack.translatesAutoresizingMaskIntoConstraints = false; preferences.contentView!.addSubview(stack)
-        NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo: preferences.contentView!.leadingAnchor,constant: 24),stack.topAnchor.constraint(equalTo: preferences.contentView!.topAnchor,constant: 24)])
+        autoUpdateBox = NSButton(checkboxWithTitle: "自动检查更新（每天）",target: self,action: #selector(changeUpdatePreferences))
+        updateNotifyBox = NSButton(checkboxWithTitle: "发现新版本时发送系统通知",target: self,action: #selector(changeUpdatePreferences))
+        updateStatusLabel = note("尚未检查更新")
+        updateCheckButton = button("立即检查更新",#selector(checkUpdates)); updateDownloadButton = button("下载新版",#selector(downloadUpdate)); updateDownloadButton.isHidden = true
+        let updateSection = column([NSTextField(labelWithString: "版本与更新"),autoUpdateBox,updateNotifyBox,updateStatusLabel,row([updateCheckButton,updateDownloadButton,button("版本历史",#selector(updateHistory))]),button("允许系统通知",#selector(allowUpdateNotifications)),note("从官方发布源检查，同一版本只提醒一次。未允许系统通知时，仍会在应用内显示更新入口。")],spacing: 10)
+        let stack = column([lockPaging,lockZoom,note("未勾选时，锁定后仍可从控制面板翻页和缩放。展示窗口始终保持鼠标穿透。"),labeled("Word 导入",modePicker),labeled("显示器",screenPicker),row([NSTextField(labelWithString: "全局恢复 ⌃⌥⌘"),keyPicker]),hotkeyLabel,row([button("重置窗口",#selector(resetPosition)),button("新建页副本",#selector(newSnapshot)),button("关闭副本",#selector(closeSnapshots))]),updateSection])
+        let scroll = NSScrollView(frame: preferences.contentView!.bounds); scroll.hasVerticalScroller = true; scroll.autoresizingMask = [.width,.height]; preferences.contentView!.addSubview(scroll)
+        let document = FlippedView(frame: NSRect(x: 0,y: 0,width: 440,height: 780)); scroll.documentView = document
+        stack.translatesAutoresizingMaskIntoConstraints = false; document.addSubview(stack)
+        NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo: document.leadingAnchor,constant: 24),stack.topAnchor.constraint(equalTo: document.topAnchor,constant: 24),stack.widthAnchor.constraint(equalToConstant: 392)])
+        document.layoutSubtreeIfNeeded(); document.setFrameSize(NSSize(width: 440,height: max(780,stack.fittingSize.height+48)))
     }
     @objc func savePreferences() { saveState() }
     @objc func showPreferences() { preferences.center(); preferences.makeKeyAndOrderFront(nil) }

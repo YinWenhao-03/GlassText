@@ -135,8 +135,5 @@ extension App {
         extras.append(window); window.orderFrontRegardless()
     }
     @objc func closeSnapshots() { extras.forEach { $0.close() }; extras.removeAll() }
-    @objc func checkUpdates() {
-        NSWorkspace.shared.open(URL(string: "https://github.com/YinWenhao-03/GlassText/releases")!)
-    }
 }
 private extension NSSize { var area: CGFloat { max(0,width) * max(0,height) } }
